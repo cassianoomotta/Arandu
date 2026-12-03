@@ -8,6 +8,7 @@ from typing import List, Dict, Any, Optional, Set
 from deep_translator import GoogleTranslator
 
 from sqlalchemy import text
+from core.gemini import GEMINI_MODELS, GEMINI_MODELS_URL, GeminiConfigurationError, require_gemini_success
 from database.config import settings
 from database.connection import get_db_session
 from database.models import News, Source, SourceType
@@ -158,7 +159,7 @@ def call_gemini_api(prompt: str, system_instruction: str = None, max_tokens: int
     
     key = settings.GEMINI_API_KEY
     if not key:
-        raise ValueError("GEMINI_API_KEY is not configured.")
+        raise GeminiConfigurationError("GEMINI_API_KEY is not configured.")
         
     # Check daily limit
     try:
@@ -188,17 +189,10 @@ def call_gemini_api(prompt: str, system_instruction: str = None, max_tokens: int
     except Exception as e:
         logger.error(f"Failed to increment Gemini usage log: {e}")
         
-    models = [
-        "gemini-flash-latest", 
-        "gemini-flash-lite-latest",
-        "gemini-3.5-flash", 
-        "gemini-2.5-flash-lite", 
-        "gemini-2.5-flash"
-    ]
     last_error = None
     
-    for model in models:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+    for model in GEMINI_MODELS:
+        url = f"{GEMINI_MODELS_URL}/{model}:generateContent"
         
         payload = {
             "contents": [{
@@ -217,7 +211,7 @@ def call_gemini_api(prompt: str, system_instruction: str = None, max_tokens: int
         }
         
         headers = {
-            "Content-Type": "application/json"
+            "x-goog-api-key": key
         }
         
         max_attempts = 2
@@ -242,15 +236,20 @@ def call_gemini_api(prompt: str, system_instruction: str = None, max_tokens: int
                             time.sleep(delay)
                         continue
                         
-                    response.raise_for_status()
+                    require_gemini_success(response)
                     data = response.json()
                     return data["candidates"][0]["content"]["parts"][0]["text"]
+            except GeminiConfigurationError:
+                raise
             except Exception as e:
+                last_error = e
+                if isinstance(e, httpx.HTTPStatusError) and 400 <= e.response.status_code < 500:
+                    logger.warning("Gemini rejected the request for %s: %s", model, e)
+                    break
                 if attempt == max_attempts - 1:
-                    logger.warning(f"Failed to call Gemini using model {model} after {max_attempts} attempts: {str(e)}")
-                    last_error = e
-                else:
-                    time.sleep(1.0)
+                    logger.warning("Failed to call Gemini using %s: %s", model, e)
+                    continue
+                time.sleep(1.0)
                     
     if last_error is None:
         raise ValueError("All Gemini models were rate limited or failed to respond.")

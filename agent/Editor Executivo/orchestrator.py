@@ -7,6 +7,7 @@ from typing import List, Dict, Any
 from sqlalchemy import or_
 from difflib import SequenceMatcher
 
+from core.gemini import GeminiConfigurationError
 from database.connection import get_db_session
 from database.models import News
 from .config import editor_settings
@@ -251,6 +252,12 @@ class EditorExecutivoOrchestrator:
                             success = True
                             break  # Break retry loop on success
                             
+                        except GeminiConfigurationError:
+                            with get_db_session() as session:
+                                db_item = session.get(News, news_id)
+                                if db_item and db_item.editorial_status == "processando":
+                                    db_item.editorial_status = "pendente"
+                            raise
                         except Exception as e:
                             logger.warning(f"Attempt {attempt} failed for article ID {news_id}: {str(e)}")
                             # Stop processing further items if the daily API limit is reached
@@ -305,6 +312,8 @@ class EditorExecutivoOrchestrator:
             logger.info(report)
             return report
             
+        except GeminiConfigurationError:
+            raise
         except Exception as e:
             logger.exception(f"Critical error in editorial pipeline: {e}")
             return f"Critical failure: {e}"

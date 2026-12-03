@@ -5,6 +5,7 @@ import json
 from typing import Dict, Any, List, Optional
 from database.config import settings
 from .schemas import get_gemini_schema
+from core.gemini import GEMINI_MODELS, GEMINI_MODELS_URL, GeminiConfigurationError, require_gemini_success
 import core.processor as proc
 
 logger = logging.getLogger("news_agent.gateway")
@@ -12,18 +13,12 @@ logger = logging.getLogger("news_agent.gateway")
 class GeminiGateway:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY
-        self.default_models = [
-            "gemini-flash-latest", 
-            "gemini-flash-lite-latest",
-            "gemini-3.5-flash", 
-            "gemini-2.5-flash-lite", 
-            "gemini-2.5-flash"
-        ]
+        self.default_models = GEMINI_MODELS
         
     def _verify_quota(self):
         """Verifies if the daily token/request cota has been reached."""
         if not self.api_key:
-            raise ValueError("GEMINI_API_KEY is not configured.")
+            raise GeminiConfigurationError("GEMINI_API_KEY is not configured.")
         try:
             usage = proc.get_gemini_usage_today()
             if usage >= settings.GEMINI_DAILY_LIMIT:
@@ -71,7 +66,7 @@ class GeminiGateway:
 
         last_error = None
         for model in self.default_models:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={self.api_key}"
+            url = f"{GEMINI_MODELS_URL}/{model}:generateContent"
             
             payload = {
                 "contents": [{
@@ -88,7 +83,7 @@ class GeminiGateway:
                 }
             }
             
-            headers = {"Content-Type": "application/json"}
+            headers = {"x-goog-api-key": self.api_key}
             max_attempts = 2
             base_delay = 5.0
             
@@ -104,7 +99,7 @@ class GeminiGateway:
                             time.sleep(delay)
                             continue
                             
-                        response.raise_for_status()
+                        require_gemini_success(response)
                         data = response.json()
                         raw_text = data["candidates"][0]["content"]["parts"][0]["text"]
                         
@@ -126,11 +121,14 @@ class GeminiGateway:
                             logger.error(f"JSON parsing failed for model {model}. Raw text was:\n{raw_text}")
                             raise json_err
                         
+                except GeminiConfigurationError:
+                    raise
                 except Exception as e:
                     logger.warning(f"Attempt {attempt + 1} failed for model {model}: {e}")
-                    if attempt == max_attempts - 1:
-                        last_error = e
-                    else:
+                    last_error = e
+                    if isinstance(e, httpx.HTTPStatusError) and 400 <= e.response.status_code < 500:
+                        break
+                    if attempt < max_attempts - 1:
                         time.sleep(2.0)
             
         if last_error:

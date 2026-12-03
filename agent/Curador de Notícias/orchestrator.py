@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import List, Dict, Any
 from sqlalchemy import or_
 
+from core.gemini import GeminiConfigurationError
 from database.connection import get_db_session
 from database.models import News, Source, NoticiasRejeitadas
 from .config import agent_settings
@@ -213,6 +214,8 @@ class AgentOrchestrator:
                                     
                         session.commit()
                         
+                except GeminiConfigurationError:
+                    raise
                 except Exception as e:
                     logger.error(f"Error in curation batch {i//batch_size + 1}: {e}")
                     metrics.errors.append(f"Curation error: {e}")
@@ -263,6 +266,8 @@ class AgentOrchestrator:
             metrics.stop(success=True)
             return metrics.report()
             
+        except GeminiConfigurationError:
+            raise
         except Exception as e:
             logger.exception("Critical error in Curation Pipeline Orchestrator:")
             metrics.stop(success=False)

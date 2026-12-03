@@ -25,7 +25,7 @@ class Settings:
 
     # Cleaned up debug statements
 
-    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "")
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
     _gemini_limit = os.getenv("GEMINI_DAILY_LIMIT", "1500")
     GEMINI_DAILY_LIMIT: int = int(_gemini_limit) if _gemini_limit and _gemini_limit.isdigit() else 1500
     JWT_SECRET: str = os.getenv("JWT_SECRET", secrets.token_urlsafe(32))
