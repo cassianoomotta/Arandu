@@ -18,8 +18,8 @@ def is_serverless() -> bool:
 class Settings:
     default_sqlite = "sqlite:////tmp/arandu.db" if is_serverless() else "sqlite:///arandu.db"
     raw_db_url = os.getenv("DATABASE_URL", default_sqlite).strip()
-    if raw_db_url.startswith("postgres://"):
-        DATABASE_URL = raw_db_url.replace("postgres://", "postgresql://", 1)
+    if raw_db_url.startswith(("postgres://", "postgresql://")):
+        DATABASE_URL = "postgresql+psycopg2://" + raw_db_url.split("://", 1)[1]
     else:
         DATABASE_URL = raw_db_url
 
