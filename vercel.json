@@ -4,11 +4,5 @@
       "path": "/api/cron/coleta",
       "schedule": "0 0 * * *"
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index.py"
-    }
   ]
 }
