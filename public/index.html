@@ -140,6 +140,16 @@
             pointer-events: none;
             border-radius: 0 0 1rem 1rem;
         }
+
+        .editorial-topic > summary {
+            list-style: none;
+        }
+        .editorial-topic > summary::-webkit-details-marker {
+            display: none;
+        }
+        .editorial-topic[open] > summary .accordion-icon {
+            transform: rotate(180deg);
+        }
     </style>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
 </head>
@@ -858,7 +868,6 @@
                 }
 
                 if (summaryObj) {
-                    const itemId = (item && item.id) || key;
                     const whatHappened = summaryObj.what_happened || "";
                     const whyItMatters = summaryObj.why_it_matters || "";
                     const possibleImpacts = summaryObj.possible_impacts || "";
@@ -876,71 +885,71 @@
                             </span>
                             <div class="space-y-1 bg-white/[0.01] border border-white/5 rounded-xl p-3">
                                 <!-- O que aconteceu -->
-                                <div class="border-b border-white/5 pb-1">
-                                    <button onclick="toggleAccordion(event, 'acc-${itemId}-what')" class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition focus:outline-none">
+                                <details class="editorial-topic border-b border-white/5 pb-1">
+                                    <summary class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
                                         <span class="flex items-center gap-1.5">
                                             <span class="text-gold">🔍</span>
                                             O que aconteceu?
                                         </span>
                                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 transition-transform duration-300 accordion-icon"></i>
-                                    </button>
-                                    <div id="acc-${itemId}-what" class="accordion-content max-h-0 overflow-hidden transition-all duration-300 ease-in-out">
+                                    </summary>
+                                    <div>
                                         <p class="text-[11px] text-gray-400 font-light pl-5 pt-0.5 leading-relaxed pb-1.5">
                                             ${whatHappened}
                                         </p>
                                     </div>
-                                </div>
+                                </details>
 
                                 <!-- Por que isso importa -->
-                                <div class="border-b border-white/5 pb-1">
-                                    <button onclick="toggleAccordion(event, 'acc-${itemId}-why')" class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition focus:outline-none">
+                                <details class="editorial-topic border-b border-white/5 pb-1">
+                                    <summary class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
                                         <span class="flex items-center gap-1.5">
                                             <span class="text-gold">💡</span>
                                             Por que isso importa?
                                         </span>
                                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 transition-transform duration-300 accordion-icon"></i>
-                                    </button>
-                                    <div id="acc-${itemId}-why" class="accordion-content max-h-0 overflow-hidden transition-all duration-300 ease-in-out">
+                                    </summary>
+                                    <div>
                                         <p class="text-[11px] text-gray-400 font-light pl-5 pt-0.5 leading-relaxed pb-1.5">
                                             ${whyItMatters}
                                         </p>
                                     </div>
-                                </div>
+                                </details>
 
                                 <!-- Possíveis impactos -->
                                 ${possibleImpacts ? `
-                                <div class="border-b border-white/5 pb-1">
-                                    <button onclick="toggleAccordion(event, 'acc-${itemId}-impacts')" class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition focus:outline-none">
+                                <details class="editorial-topic border-b border-white/5 pb-1">
+                                    <summary class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
                                         <span class="flex items-center gap-1.5">
                                             <span class="text-gold">⚡</span>
                                             Possíveis impactos?
                                         </span>
                                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 transition-transform duration-300 accordion-icon"></i>
-                                    </button>
-                                    <div id="acc-${itemId}-impacts" class="accordion-content max-h-0 overflow-hidden transition-all duration-300 ease-in-out">
+                                    </summary>
+                                    <div>
                                         <p class="text-[11px] text-gray-400 font-light pl-5 pt-0.5 leading-relaxed pb-1.5">
                                             ${possibleImpacts}
                                         </p>
                                     </div>
-                                </div>
+                                </details>
                                 ` : ''}
 
                                 <!-- Pontos-chave -->
                                 ${keyPoints && keyPoints.length > 0 ? `
-                                <div>
-                                    <button onclick="toggleAccordion(event, 'acc-${itemId}-points')" class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition focus:outline-none">
+                                <details class="editorial-topic">
+                                    <summary class="w-full flex items-center justify-between py-1.5 text-[11px] font-semibold text-gray-300 hover:text-white transition cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold">
                                         <span class="flex items-center gap-1.5">
                                             <span class="text-gold">📌</span>
                                             Pontos-chave
                                         </span>
                                         <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-gray-500 transition-transform duration-300 accordion-icon"></i>
-                                    </button>
-                                    <div id="acc-${itemId}-points" class="accordion-content max-h-0 overflow-hidden transition-all duration-300 ease-in-out">
+                                    </summary>
+                                    <div>
                                         <ul class="list-disc list-inside text-[11px] text-gray-400 font-light pl-5 pt-0.5 space-y-1 pb-1.5 leading-relaxed">
                                             ${keyPoints.map(pt => `<li>${pt}</li>`).join('')}
                                         </ul>
                                     </div>
-                                </div>
+                                </details>
                                 ` : ''}
                             </div>
                         </div>
@@ -1196,20 +1205,6 @@
             return sections;
         }
 
-        function toggleAccordion(event, id) {
-            event.stopPropagation();
-            const content = document.getElementById(id);
-            const button = event.currentTarget;
-            const icon = button.querySelector('.accordion-icon');
-
-            if (content.style.maxHeight) {
-                content.style.maxHeight = null;
-                icon.style.transform = 'rotate(0deg)';
-            } else {
-                content.style.maxHeight = content.scrollHeight + "px";
-                icon.style.transform = 'rotate(180deg)';
-            }
-        }
     </script>
 </body>
 </html>
